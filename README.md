@@ -1,4 +1,4 @@
-<img width="433" height="830" alt="diagram" src="https://github.com/user-attachments/assets/b01965bb-2ec6-49c8-95d1-bbc1ae6c314f" />Terraformを使った閉域網AWS環境の構築と障害復旧手順
+Terraformを使った閉域網AWS環境の構築と障害復旧手順
 
 
 概要
