@@ -42,12 +42,14 @@ flowchart LR
 ### 1. Terraform によるリソース一括作成
 `terraform apply` を実行し、VPC・セキュリティグループ・VPCエンドポイント・EC2など計13リソースをコードから自動構築しました。
 
-（ここに1枚目の画像：CloudShellの画像をドラッグ＆ドロップ）
+<img width="1509" height="735" alt="FireShot Capture 718 - CloudShell - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/3931e760-bcc9-4963-821b-2ed7121804f5" />
+
 
 ### 2. 閉域網（パブリックIPなし）の確認
 EC2のコンソール画面から、`prod-closed-app-server` にパブリックIPv4アドレスが割り当てられていないことを確認しました。
 
-（ここに2枚目の画像：EC2コンソールの画像をドラッグ＆ドロップ）
+<img width="1509" height="735" alt="FireShot Capture 719 - インスタンス - EC2 - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/14925377-aafa-497f-8e06-d53b0db64586" />
+
 
 ### 3. ログ調査と設定修正による障害復旧
 `Session Manager` でサーバーへログインし、エラーを出していたバッチ処理の原因調査から復旧までを実施しました。
@@ -55,4 +57,4 @@ EC2のコンソール画面から、`prod-closed-app-server` にパブリックI
 2. **原因特定**: `cat /opt/app/config.env` を確認し、ポート番号が `DB_PORT=3306_INVALID` に設定されていることを特定。
 3. **設定修正**: `sudo sed -i 's/3306_INVALID/3306/g' /opt/app/config.env` で設定ファイルを修正し、正常稼働へ復旧。
 
-（ここに3枚目の画像：Session Managerの黒い画面の画像をドラッグ＆ドロップ）
+<img width="1509" height="735" alt="FireShot Capture 720 - i-016d060c1aaf0c114 session - Session Manager - システムマネージャー - New Pr_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/12651d93-3966-4c2d-acf8-259c92fec607" />
