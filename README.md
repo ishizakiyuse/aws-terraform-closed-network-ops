@@ -1,60 +1,67 @@
-# Terraform による閉域網 AWS 基盤構築と障害自動検知・復旧実践
+# Terraform による閉域網 AWS 基盤構築と障害復旧実践（基礎編）
 
-## 1. プロジェクト概要
+> **📌 学習の位置づけ（シリーズ第1弾・基礎編）**  
+> 本作は「閉域網の構築とSession Manager経由の障害復旧フロー」を習得するための**第1弾（基礎編）**です。本作で残った課題（Secrets Manager用のVPCエンドポイント追加・実測値取得、CloudWatchによる自動検知）は、発展編である **[-aws-terraform-closed-network-monitoring](https://github.com)** にて解決・実装しています。
 
-本番環境のセキュリティ要件を想定し、インターネットゲートウェイ（IGW）やパブリックIPを持たない**完全閉域網のAWSインフラ基盤**を Terraform でコード化（IaC）しました。  
-また、構築後の運用保守を見据え、VPCエンドポイント経由での安全なサーバーログイン（Session Manager）と、ログ調査による障害の原因特定・設定修正までの一連の運用フローを検証しています。
+## 1. プロジェクト概要・検証要件
+
+インターネットゲートウェイ（IGW）やパブリックIPを持たない**閉域網のAWSインフラ基盤**を Terraform でコード化（IaC）し、構築後の運用保守を見据えた障害切り分け〜復旧までの基本フローを検証しました。
+
+* **検証の目標・要件**: 外部公開面を排除した最小経路の構築と、手動調査による復旧手順の確認（目標復旧時間：10分以内 / 検証コスト：1時間あたり約10円台に抑制）
+* **設計のトレードオフ**: コスト増となる NAT Gateway（約6円/時）は採用せず、構築・接続に必要な VPCエンドポイントのみを配置しました。
 
 ## 2. システム構成図
 
 ```mermaid
 flowchart LR
     Admin["運用担当者<br>(AWS Console / CloudShell)"] -->|IAM認証 / 内部経路| VPCE["VPCエンドポイント<br>(SSM / EC2Messages / SSMMessages)"]
-    subgraph VPC ["VPC (完全閉域網 / IGWなし)"]
+    subgraph VPC ["VPC (閉域網 / IGW・NATなし)"]
         subgraph Subnet ["プライベートサブネット"]
             VPCE -->|Session Manager接続| EC2["Amazon EC2<br>(Amazon Linux 2023)<br>パブリックIPなし"]
         end
     end
-    EC2 -->|認証情報取得| SM["AWS Secrets Manager<br>(DBパスワード分離管理)"]
+    SM["AWS Secrets Manager<br>(※本作ではリソース定義のみ /<br>閉域内からの取得検証は次作monitoringで実装)"]
 ```
 
 ## 3. 使用技術・AWSサービス一覧
 
 | カテゴリ | サービス / 技術 | 用途・設計意図 |
 | :--- | :--- | :--- |
-| **ネットワーク** | Amazon VPC / Private Subnet | インターネットゲートウェイ（IGW）を廃止した完全閉域網の構築 |
-| **セキュリティ・接続** | VPC Endpoint / AWS Systems Manager | 踏み台サーバーやSSH（22番ポート）を使わない安全な閉域ログイン |
+| **ネットワーク** | Amazon VPC / Private Subnet | インターネットゲートウェイ（IGW）・NATを廃止した閉域網の構築 |
+| **セキュリティ・接続** | VPC Endpoint / AWS Systems Manager | 踏み台サーバーやSSH（22番ポート）を使わない最小経路での閉域ログイン |
 | **コンピュート** | Amazon EC2 (Amazon Linux 2023) | パブリックIPを付与しないアプリケーション・バッチ実行基盤 |
-| **秘匿情報管理** | AWS Secrets Manager | DB接続パスワード等をコード内にハードコーディングせず安全に分離 |
+| **秘匿情報管理** | AWS Secrets Manager | DB認証情報の分離設計（※閉域網からの取得用VPCE追加と実測は次作で検証） |
 | **IaC（自動化）** | Terraform (`init` / `plan` / `apply` / `destroy`) | VPC・セキュリティグループ・VPCエンドポイント・EC2（計13リソース）の一括構築・削除 |
 
-## 4. 工夫したポイント（実務視点の設計意図）
+## 4. 工夫したポイントと実務適用に向けた改善認識
 
-1. **完全閉域網（ゼロトラスト）のネットワーク設計**
-   * 外部からの不正アクセス経路を物理的に遮断するため、インターネットゲートウェイ（IGW）を設置せず、EC2インスタンスにもパブリックIPを一切付与しないプライベートサブネット構成としました。
-2. **VPCエンドポイント経由でのセキュアな運用保守経路の確保**
-   * 閉域網内のサーバーへ安全にログインするため、3種類のSSM関連VPCエンドポイントを構築し、インターネットを経由せずAWS内部ネットワークのみで `Session Manager` 接続できる環境を実装しました。
-3. **秘匿情報（シークレット）のコード分離管理**
-   * セキュリティリスクとなる認証情報の平文管理を防ぐため、`AWS Secrets Manager` を用いてDBパスワード等をTerraformコードから分離して安全に管理する構成としました。
+1. **外部公開面を遮断した閉域ネットワーク設計**
+   * 外部からの直接アクセス経路をなくすため、インターネットゲートウェイ（IGW）を設置せず、EC2インスタンスにもパブリックIPを付与しないプライベートサブネット構成としました。
+2. **VPCエンドポイント経由での最小経路ログイン**
+   * 閉域網内のサーバーへ安全に接続するため、3種類のSSM関連VPCエンドポイントを構築し、インターネットを経由せずAWS内部ネットワークのみで `Session Manager` 接続できる環境を実装しました。
+3. **本作の課題と本番適用に向けた改善点（自己認識）**
+   * **Secrets Managerへの閉域通信経路**: 本作ではSSM用エンドポイント3種のみを配置したため、閉域EC2から Secrets Manager への通信経路（`com.amazonaws.ap-northeast-1.secretsmanager` のVPCエンドポイント）が不足していました。この点は次作の `monitoring` にてエンドポイントを追加し、`get-secret-value` の疎通まで解決済みです。
+   * **本番環境での設定変更手順**: 検証では `sed -i` で設定ファイルを直接書き換えましたが、実務の本番運用では事前に `cp -p` によるバックアップ取得、変更管理（レビュー承認）、および再発防止策（IaCやCI/CDでの構成管理）を実施する必要があると認識しています。
 
 ## 5. 動作確認・障害復旧エビデンス
 
 ### 1. Terraform によるリソース一括作成
 `terraform apply` を実行し、VPC・セキュリティグループ・VPCエンドポイント・EC2など計13リソースをコードから自動構築しました。
 
-<img width="1509" height="735" alt="FireShot Capture 718 - CloudShell - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/3931e760-bcc9-4963-821b-2ed7121804f5" />
+<img width="1509" height="735" alt="01_terraform-apply png" src="https://github.com/user-attachments/assets/99c34d68-8335-4c3e-9d10-6c61c162b262" />
 
 
 ### 2. 閉域網（パブリックIPなし）の確認
 EC2のコンソール画面から、`prod-closed-app-server` にパブリックIPv4アドレスが割り当てられていないことを確認しました。
 
-<img width="1509" height="735" alt="FireShot Capture 719 - インスタンス - EC2 - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/14925377-aafa-497f-8e06-d53b0db64586" />
+<img width="1509" height="735" alt="02_ec2-closed-network png" src="https://github.com/user-attachments/assets/280a8901-dac9-4fcf-b075-9e54b7f145cc" />
 
 
-### 3. ログ調査と設定修正による障害復旧
-`Session Manager` でサーバーへログインし、エラーを出していたバッチ処理の原因調査から復旧までを実施しました。
-1. **ログ確認**: `tail -n 5 /var/log/app/batch.log` でDB接続のタイムアウトエラーを検知。
-2. **原因特定**: `cat /opt/app/config.env` を確認し、ポート番号が `DB_PORT=3306_INVALID` に設定されていることを特定。
-3. **設定修正**: `sudo sed -i 's/3306_INVALID/3306/g' /opt/app/config.env` で設定ファイルを修正し、正常稼働へ復旧。
+### 3. 擬似障害の切り分けと設定修正による復旧
+運用保守の障害対応フローを検証するため、意図的にDB接続エラー（ポート番号の不正値）を仕込み、`Session Manager` でログインしてログから原因を切り分ける手順を実施しました。
 
-<img width="1509" height="735" alt="FireShot Capture 720 - i-016d060c1aaf0c114 session - Session Manager - システムマネージャー - New Pr_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/12651d93-3966-4c2d-acf8-259c92fec607" />
+1. **ログ確認**: `tail -n 5 /var/log/app/batch.log` を実行し、`ERROR: Database connection timeout on port 3306. Check /opt/app/config.env` の出力から設定ファイルに異常があると推測。
+2. **原因特定**: ログの示唆に基づき `cat /opt/app/config.env` を確認し、ポート番号が `DB_PORT=3306_INVALID` になっていることを特定。
+3. **設定修正と復旧**: `sudo sed -i 's/3306_INVALID/3306/g' /opt/app/config.env` で修正後に正常疎通を確認（※本番運用時は事前バックアップと変更管理を徹底）。
+
+<img width="1509" height="735" alt="03_ssm-log-recovery png" src="https://github.com/user-attachments/assets/85d5a700-edbe-4f82-bb38-0737324f82b3" />
