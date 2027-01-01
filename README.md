@@ -1,7 +1,7 @@
 # Terraform による閉域網 AWS 基盤構築と障害復旧実践（基礎編）
 
 > **📌 学習の位置づけ（シリーズ第1弾・基礎編）**  
-> 本作は「閉域網の構築とSession Manager経由の障害復旧フロー」を習得するための**第1弾（基礎編）**です。本作で残った課題（Secrets Manager用のVPCエンドポイント追加・実測値取得、CloudWatchによる自動検知）は、発展編である **[-aws-terraform-closed-network-monitoring](https://github.com)** にて解決・実装しています。
+> 本作は「閉域網の構築とSession Manager経由の障害復旧フロー」を習得するための **第1弾（基礎編）** です。本作で残った課題（Secrets Manager用のVPCエンドポイント追加・実測値取得、CloudWatchによる自動検知）は、発展編である **[aws-terraform-closed-network-monitoring](https://github.com)** にて解決・実装しています。
 
 ## 1. プロジェクト概要・検証要件
 
