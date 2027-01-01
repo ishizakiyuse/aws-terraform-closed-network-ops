@@ -1,4 +1,4 @@
-Terraformを使った閉域網AWS環境の構築と障害復旧手順
+<img width="1509" height="735" alt="FireShot Capture 719 - インスタンス - EC2 - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/f449bc76-3d51-454d-b05d-958d8312dad0" />Terraformを使った閉域網AWS環境の構築と障害復旧手順
 
 
 概要
@@ -8,7 +8,7 @@ Terraformを使った閉域網AWS環境の構築と障害復旧手順
 
 構成図
 
-<img width="433" height="830" alt="diagram" src="https://github.com/user-attachments/assets/b01965bb-2ec6-49c8-95d1-bbc1ae6c314f" />
+
 
 
 
@@ -28,13 +28,15 @@ Terraformを使った閉域網AWS環境の構築と障害復旧手順
 1. Terraformでのリソース作成
 
 terraform apply を実行し、ネットワーク・セキュリティグループ・VPCエンドポイント・EC2など計13リソースを作成しました。
-<img width="1509" height="735" alt="FireShot Capture 718 - CloudShell - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/8a3dfc7a-1fbc-4a6b-825c-cbefaac46545" />
+<img width="1509" height="735" alt="FireShot Capture 718 - CloudShell - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/ed78660c-26de-4d0e-a16b-35d49723a0b1" />
+
 
 
 2. 閉域網（パブリックIPなし）の確認
 
 EC2のコンソール画面から、prod-closed-app-server にパブリックIPv4アドレスが割り当てられていないことを確認しました。
-<img width="1509" height="735" alt="FireShot Capture 719 - インスタンス - EC2 - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/6576863d-1ca7-4818-9f47-6b156fc5f7eb" />
+<img width="1509" height="735" alt="FireShot Capture 719 - インスタンス - EC2 - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/b71b364d-7f04-4136-8068-af519545e2df" />
+
 
 
 3. ログ調査と設定修正による復旧
@@ -43,4 +45,4 @@ Session Manager でサーバーに入り、エラーを出していたバッチ�
 1. ログ確認： tail -n 5 /var/log/app/batch.log でDB接続のタイムアウトエラーを確認。
 2. 原因特定： cat /opt/app/config.env を確認し、ポート番号が DB_PORT=3306_INVALID になっていることを特定。
 3. 設定修正： sudo sed -i で DB_PORT=3306 に書き換えて復旧。
-<img width="1509" height="735" alt="FireShot Capture 720 - i-016d060c1aaf0c114 session - Session Manager - システムマネージャー - New Pr_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/42910ad1-4267-446e-a72e-385b9d1008d7" />
+<img width="1509" height="735" alt="FireShot Capture 720 - i-016d060c1aaf0c114 session - Session Manager - システムマネージャー - New Pr_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/5e7d1362-99a9-4f51-b913-d9fba861b0e7" />
