@@ -1,4 +1,4 @@
-<img width="1509" height="735" alt="FireShot Capture 719 - インスタンス - EC2 - New Project_ -  562984408789-qirshxud ap-northeast-1 console aws amazon com" src="https://github.com/user-attachments/assets/f449bc76-3d51-454d-b05d-958d8312dad0" />Terraformを使った閉域網AWS環境の構築と障害復旧手順
+Terraformを使った閉域網AWS環境の構築と障害復旧手順
 
 
 概要
