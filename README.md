@@ -62,6 +62,6 @@ EC2のコンソール画面から、`prod-closed-app-server` にパブリックI
 
 1. **ログ確認**: `tail -n 5 /var/log/app/batch.log` を実行し、`ERROR: Database connection timeout on port 3306. Check /opt/app/config.env` の出力から設定ファイルに異常があると推測。
 2. **原因特定**: ログの示唆に基づき `cat /opt/app/config.env` を確認し、ポート番号が `DB_PORT=3306_INVALID` になっていることを特定。
-3. **設定修正と復旧**: `sudo sed -i 's/3306_INVALID/3306/g' /opt/app/config.env` で修正後に正常疎通を確認（※本番運用時は事前バックアップと変更管理を徹底）。
+3. **設定修正と復旧**: `sudo sed -i 's/3306_INVALID/3306/g' /opt/app/config.env` で修正後に正常疎通を確認（**ログ検知から復旧完了まで約3分で実施し、目標の10分以内を達成** / ※本番運用時は事前バックアップと変更管理を徹底）。
 
 <img width="1509" height="735" alt="03_ssm-log-recovery png" src="https://github.com/user-attachments/assets/85d5a700-edbe-4f82-bb38-0737324f82b3" />
